@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NIFTY 3-Ladder DOM · FUT · CE · PE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=7" />
+  <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Control Header -->
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1>NIFTY 3-Ladder DOM</h1>
+            <span id="status-pill" class="status-pill status-connecting">
+              <span class="dot"></span>
+              <span id="status-label">CONNECTING</span>
+            </span>
+          </div>
+          <div class="spot-strip mono">
+            <span class="atm-chip">ATM <strong id="atm-strike">—</strong></span>
+            <span class="exp-chip">WK EXP <strong id="weekly-expiry">—</strong></span>
+            <span class="tps-chip"><strong id="kpi-tps">0.0</strong>/s</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Prominent Big NIFTY 50 Spot Price Display -->
+      <div class="spot-hero" id="spot-hero">
+        <span class="spot-hero-label">NIFTY 50 SPOT</span>
+        <div class="spot-hero-val-row mono">
+          <span id="spot-price" class="spot-hero-price">—</span>
+          <span id="spot-arrow" class="spot-hero-arrow"></span>
+        </div>
+      </div>
+
+      <!-- Wall Threshold Controls -->
+      <div class="thresholds-group">
+        <label class="thr-control" title="Wall threshold for NIFTY Futures (lots)">
+          <span class="thr-tag fut">FUT &gt;</span>
+          <input id="input-thr-fut" class="thr-input mono" type="number" min="10" step="50" value="500" />
+          <span class="thr-unit">L</span>
+        </label>
+        <label class="thr-control" title="Wall threshold for NIFTY Options CE & PE (lots)">
+          <span class="thr-tag opt">OPT &gt;</span>
+          <input id="input-thr-opt" class="thr-input mono" type="number" min="10" step="50" value="1000" />
+          <span class="thr-unit">L</span>
+        </label>
+        <div class="thr-presets">
+          <button class="preset-btn" data-opt="500" title="Set Options wall threshold to 500 lots">500</button>
+          <button class="preset-btn active" data-opt="1000" title="Set Options wall threshold to 1000 lots">1k</button>
+          <button class="preset-btn" data-opt="1500" title="Set Options wall threshold to 1500 lots">1.5k</button>
+        </div>
+      </div>
+
+      <div class="controls-group">
+        <div class="segmented" role="group" aria-label="Depth Mode">
+          <button id="btn-mode-full" class="seg-btn" data-mode="full">5L full</button>
+          <button id="btn-mode-d30" class="seg-btn active" data-mode="full_d30">30L d30</button>
+        </div>
+        <div class="segmented feed-switch" role="group" aria-label="Feed Source">
+          <button id="btn-feed-live" class="seg-btn seg-live" title="Connect to live Upstox MarketDataStreamerV3 (sends Telegram alerts)">LIVE</button>
+          <button id="btn-feed-demo" class="seg-btn seg-demo active" title="Simulated order book replay (Telegram alerts muted)">DEMO</button>
+        </div>
+        <button id="btn-center-all" class="ctrl-btn" title="Center LTP in all 3 ladders">Center</button>
+        <button id="btn-telegram-test" class="ctrl-btn" title="Send a test alert to Telegram">
+          <span id="tg-dot" class="tg-dot off"></span>
+          <span>Test TG</span>
+        </button>
+        <button id="btn-settings" class="ctrl-btn btn-settings" title="Settings: Theme, Broker API &amp; Telegram">
+          <span class="gear-icon" aria-hidden="true">⚙</span>
+          <span>Settings</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="status-banner" class="status-banner hidden">
+      <span id="status-banner-text"></span>
+    </div>
+
+    <!-- NIFTY 50 Candlestick Chart (TradingView Lightweight Charts) -->
+    <section id="chart-panel" class="panel chart-panel">
+      <div class="chart-header">
+        <div class="chart-title-group">
+          <span class="slot-badge slot-fut">NIFTY 50</span>
+          <span id="chart-live-price" class="chart-live-price mono">—</span>
+          <span id="chart-source-pill" class="chart-source-pill">DEMO</span>
+          <span class="chart-tz-note">IST · Candlestick</span>
+        </div>
+        <div class="chart-controls">
+          <div class="segmented" role="group" aria-label="Chart Timeframe">
+            <button class="seg-btn tf-btn" data-tf="1m">1m</button>
+            <button class="seg-btn tf-btn active" data-tf="5m">5m</button>
+            <button class="seg-btn tf-btn" data-tf="15m">15m</button>
+          </div>
+          <a href="https://www.tradingview.com/chart/?symbol=NSE%3ANIFTY" target="_blank" rel="noopener noreferrer" class="ctrl-btn tv-link" title="Open full NIFTY chart on TradingView">↗ TradingView</a>
+          <button id="btn-chart-toggle" class="ctrl-btn" title="Show or hide candlestick chart">Hide Chart</button>
+        </div>
+      </div>
+      <div id="nifty-chart" class="nifty-chart"></div>
+    </section>
+
+    <!-- 3-Column Side-by-Side Order Book Ladders -->
+    <main class="ladder-grid">
+      <!-- Column 1: NIFTY Futures -->
+      <section class="panel ladder-col" id="col-FUT" data-slot="FUT">
+        <div class="col-header">
+          <div class="col-title-row">
+            <span class="slot-badge slot-fut">FUT</span>
+            <h2 class="col-symbol" id="sym-FUT">NIFTY FUT</h2>
+            <span class="wall-count-pill hidden" id="walls-pill-FUT">0</span>
+          </div>
+          <div class="col-sub-row mono">
+            <span id="key-FUT">NSE_FO|...</span>
+            <span class="sep">·</span>
+            <span>Lot <strong id="lot-FUT">65</strong></span>
+            <span class="sep">·</span>
+            <span class="thr-inline">Wall &gt;<strong id="thr-label-FUT">500</strong>L</span>
+          </div>
+        </div>
+        <div class="col-imbalance">
+          <div class="imb-labels mono">
+            <span class="txt-green">BUY <strong id="bid-tot-FUT">0</strong></span>
+            <span class="imb-mid">SPRD <strong id="sprd-FUT">—</strong></span>
+            <span class="txt-red"><strong id="ask-tot-FUT">0</strong> SELL</span>
+          </div>
+          <div class="imbalance-bar">
+            <div id="imb-bid-FUT" class="imb-bid" style="width:50%"></div>
+            <div id="imb-ask-FUT" class="imb-ask" style="width:50%"></div>
+          </div>
+        </div>
+        <div class="dom-columns-head mono">
+          <span>Price</span>
+          <span>Lots</span>
+          <span>Relative Volume</span>
+        </div>
+        <div id="scroll-FUT" class="dom-scroll">
+          <div id="asks-FUT" class="dom-section"></div>
+          <div id="ltp-box-FUT" class="ltp-box">
+            <div class="ltp-left">
+              <span class="ltp-tag">LTP</span>
+              <span id="ltp-price-FUT" class="ltp-price mono">—</span>
+              <span id="ltp-arrow-FUT" class="ltp-arrow"></span>
+            </div>
+            <div class="ltp-right mono">
+              <span id="ltp-chg-FUT">—</span>
+              <span id="ltp-ts-FUT" class="ltp-ts">—</span>
+            </div>
+          </div>
+          <div id="bids-FUT" class="dom-section"></div>
+        </div>
+      </section>
+
+      <!-- Column 2: NIFTY Weekly ATM / Manual CE -->
+      <section class="panel ladder-col" id="col-CE" data-slot="CE">
+        <div class="col-header">
+          <div class="col-title-row">
+            <span class="slot-badge slot-ce">CE</span>
+            <h2 class="col-symbol" id="sym-CE">NIFTY CE</h2>
+            <span class="wall-count-pill hidden" id="walls-pill-CE">0</span>
+          </div>
+          <div class="strike-control-row">
+            <div class="strike-picker">
+              <label for="strike-select-CE" class="strike-label">Strike</label>
+              <select id="strike-select-CE" class="strike-select mono" data-slot="CE"></select>
+              <button id="strike-auto-CE" class="atm-btn active" data-slot="CE" title="Follow live ATM strike automatically">ATM</button>
+            </div>
+            <span class="col-lot-tag mono">Lot <strong id="lot-CE">65</strong> · &gt;<strong id="thr-label-CE">1000</strong>L</span>
+          </div>
+        </div>
+        <div class="col-imbalance">
+          <div class="imb-labels mono">
+            <span class="txt-green">BUY <strong id="bid-tot-CE">0</strong></span>
+            <span class="imb-mid">SPRD <strong id="sprd-CE">—</strong></span>
+            <span class="txt-red"><strong id="ask-tot-CE">0</strong> SELL</span>
+          </div>
+          <div class="imbalance-bar">
+            <div id="imb-bid-CE" class="imb-bid" style="width:50%"></div>
+            <div id="imb-ask-CE" class="imb-ask" style="width:50%"></div>
+          </div>
+        </div>
+        <div class="dom-columns-head mono">
+          <span>Price</span>
+          <span>Lots</span>
+          <span>Relative Volume</span>
+        </div>
+        <div id="scroll-CE" class="dom-scroll">
+          <div id="asks-CE" class="dom-section"></div>
+          <div id="ltp-box-CE" class="ltp-box">
+            <div class="ltp-left">
+              <span class="ltp-tag">LTP</span>
+              <span id="ltp-price-CE" class="ltp-price mono">—</span>
+              <span id="ltp-arrow-CE" class="ltp-arrow"></span>
+            </div>
+            <div class="ltp-right mono">
+              <span id="ltp-chg-CE">—</span>
+              <span id="ltp-ts-CE" class="ltp-ts">—</span>
+            </div>
+          </div>
+          <div id="bids-CE" class="dom-section"></div>
+        </div>
+      </section>
+
+      <!-- Column 3: NIFTY Weekly ATM / Manual PE -->
+      <section class="panel ladder-col" id="col-PE" data-slot="PE">
+        <div class="col-header">
+          <div class="col-title-row">
+            <span class="slot-badge slot-pe">PE</span>
+            <h2 class="col-symbol" id="sym-PE">NIFTY PE</h2>
+            <span class="wall-count-pill hidden" id="walls-pill-PE">0</span>
+          </div>
+          <div class="strike-control-row">
+            <div class="strike-picker">
+              <label for="strike-select-PE" class="strike-label">Strike</label>
+              <select id="strike-select-PE" class="strike-select mono" data-slot="PE"></select>
+              <button id="strike-auto-PE" class="atm-btn active" data-slot="PE" title="Follow live ATM strike automatically">ATM</button>
+            </div>
+            <span class="col-lot-tag mono">Lot <strong id="lot-PE">65</strong> · &gt;<strong id="thr-label-PE">1000</strong>L</span>
+          </div>
+        </div>
+        <div class="col-imbalance">
+          <div class="imb-labels mono">
+            <span class="txt-green">BUY <strong id="bid-tot-PE">0</strong></span>
+            <span class="imb-mid">SPRD <strong id="sprd-PE">—</strong></span>
+            <span class="txt-red"><strong id="ask-tot-PE">0</strong> SELL</span>
+          </div>
+          <div class="imbalance-bar">
+            <div id="imb-bid-PE" class="imb-bid" style="width:50%"></div>
+            <div id="imb-ask-PE" class="imb-ask" style="width:50%"></div>
+          </div>
+        </div>
+        <div class="dom-columns-head mono">
+          <span>Price</span>
+          <span>Lots</span>
+          <span>Relative Volume</span>
+        </div>
+        <div id="scroll-PE" class="dom-scroll">
+          <div id="asks-PE" class="dom-section"></div>
+          <div id="ltp-box-PE" class="ltp-box">
+            <div class="ltp-left">
+              <span class="ltp-tag">LTP</span>
+              <span id="ltp-price-PE" class="ltp-price mono">—</span>
+              <span id="ltp-arrow-PE" class="ltp-arrow"></span>
+            </div>
+            <div class="ltp-right mono">
+              <span id="ltp-chg-PE">—</span>
+              <span id="ltp-ts-PE" class="ltp-ts">—</span>
+            </div>
+          </div>
+          <div id="bids-PE" class="dom-section"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Strip: Live Alerts & Cooldowns -->
+    <section class="bottom-strip">
+      <div class="panel alerts-panel">
+        <div class="panel-header compact">
+          <div class="ph-left">
+            <h2 class="panel-title">Telegram Wall Alerts</h2>
+            <span class="panel-subtitle">Live only · Continuous scan (no cooldown) · <span id="tg-status-text">Checking...</span></span>
+          </div>
+          <span id="alerts-badge" class="count-badge">0</span>
+        </div>
+        <div id="alerts-feed" class="alerts-feed">
+          <div class="empty-state">Waiting for wall events across FUT, CE &amp; PE...</div>
+        </div>
+      </div>
+
+      <div class="panel cooldowns-panel">
+        <div class="panel-header compact">
+          <h2 class="panel-title">Active Walls Now</h2>
+          <span id="cooldowns-badge" class="count-badge">0</span>
+        </div>
+        <div id="cooldowns-list" class="cooldowns-list">
+          <div class="empty-state">No active walls above threshold</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="settings-title" class="modal-title">⚙ Settings</h2>
+          <p class="modal-subtitle">Appearance, Broker API token &amp; Telegram alerts</p>
+        </div>
+        <button id="btn-settings-close" class="modal-close" title="Close">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Theme Selection -->
+        <div class="setting-section">
+          <label class="setting-label">Theme</label>
+          <div class="segmented theme-switch" role="group" aria-label="Color Theme">
+            <button type="button" id="btn-theme-dark" class="seg-btn active" data-theme-choice="dark">🌙 Dark Theme</button>
+            <button type="button" id="btn-theme-light" class="seg-btn" data-theme-choice="light">☀ Light Theme</button>
+          </div>
+        </div>
+
+        <hr class="modal-divider" />
+
+        <!-- Broker API -->
+        <div class="setting-section">
+          <div class="setting-label-row">
+            <label for="set-upstox-token" class="setting-label">Upstox Access Token</label>
+            <span id="hint-upstox-token" class="setting-hint mono">Not set</span>
+          </div>
+          <div class="secret-input-row">
+            <input id="set-upstox-token" class="setting-input mono" type="password" autocomplete="off" placeholder="Leave blank to keep current token" />
+            <button type="button" class="toggle-vis-btn" data-target="set-upstox-token" title="Show/Hide">👁</button>
+          </div>
+          <span class="setting-note">Saved to <code>.env</code> as <code>UPSTOX_ACCESS_TOKEN</code>. Auto-reconnects Live WS if active.</span>
+        </div>
+
+        <!-- Telegram Bot Token -->
+        <div class="setting-section">
+          <div class="setting-label-row">
+            <label for="set-tg-token" class="setting-label">Telegram Bot Token</label>
+            <span id="hint-tg-token" class="setting-hint mono">Not set</span>
+          </div>
+          <div class="secret-input-row">
+            <input id="set-tg-token" class="setting-input mono" type="password" autocomplete="off" placeholder="Leave blank to keep current bot token" />
+            <button type="button" class="toggle-vis-btn" data-target="set-tg-token" title="Show/Hide">👁</button>
+          </div>
+        </div>
+
+        <!-- Telegram Chat IDs -->
+        <div class="setting-section">
+          <label for="set-tg-chat-id" class="setting-label">Telegram Chat ID(s)</label>
+          <input id="set-tg-chat-id" class="setting-input mono" type="text" placeholder="e.g. 123456789 or 123456789,987654321" />
+          <span class="setting-note">Separate multiple chat IDs with commas. Every account must tap <strong>Start</strong> on your bot once.</span>
+        </div>
+
+        <div class="setting-row-2col">
+          <div class="setting-section">
+            <label for="set-cooldown" class="setting-label">Alert Cooldown (sec)</label>
+            <input id="set-cooldown" class="setting-input mono" type="number" min="0" step="10" value="0" />
+            <span class="setting-note"><code>0</code> = continuous scan</span>
+          </div>
+          <div class="setting-section">
+            <label for="set-lot-size" class="setting-label">Default Lot Size</label>
+            <input id="set-lot-size" class="setting-input mono" type="number" min="1" step="1" value="65" />
+            <span class="setting-note">Fallback if master JSON unavailable</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="btn-settings-cancel" class="ctrl-btn">Cancel</button>
+        <button type="button" id="btn-settings-save" class="ctrl-btn btn-primary">Save &amp; Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='js/app.js') }}?v=7"></script>
+</body>
+</html>
